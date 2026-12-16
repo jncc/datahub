@@ -22,7 +22,7 @@ export const handler = async (event, context) => {
         let params = {
           TableName: tableName,
           AttributesToGet: [
-            "id", "timestamp_utc"
+            "id", "metadata", "timestamp_utc"
           ]
         };
         
@@ -37,6 +37,7 @@ export const handler = async (event, context) => {
           items: scanResults.map(function callback(element, index, array){
             return {
               id: element.id.S,
+              title: element.metadata.M.title.S,
               timestamp: element.timestamp_utc.S
             }
           })
