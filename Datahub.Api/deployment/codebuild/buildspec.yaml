@@ -1,0 +1,31 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      nodejs: 26
+  pre_build:
+    commands:
+      - echo `aws --version`
+      - DATESTAMP=$(date +"%Y%m%d")
+      - BUILD_NUMBER=$CODEBUILD_BUILD_NUMBER
+      - ENVNAME=${ENVNAME}
+      - LAMBDA_ARN=${LAMBDA_ARN}
+      - LAMBDA_ARTEFACT=datahub-api-$DATESTAMP-$BUILD_NUMBER.zip
+      - echo Configured pre-build environment
+  build:
+    commands:
+      - echo Build started on `env TZ=Europe/London date`
+      - git clone --branch $GIT_BRANCH $GIT_REPO
+      - cd datahub/Datahub.Api
+      - npm install
+      - zip -r $LAMBDA_ARTEFACT node_modules/ context.json env.js index.js package.json package-lock.json
+  post_build:
+    commands:
+      - echo Build completed on `env TZ=Europe/London date`
+      - test "$CODEBUILD_BUILD_SUCCEEDING" = "1"      
+      - echo Deploying new code to datahub-api lambda
+      - aws lambda update-function-code --function-name $LAMBDA_ARN --zip-file fileb://$LAMBDA_ARTEFACT
+      - echo Done!
+artifacts:
+  files:
+    - $CODEBUILD_SRC_DIR/datahub/Datahub.Api/$LAMBDA_ARTEFACT
